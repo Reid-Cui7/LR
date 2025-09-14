@@ -88,6 +88,20 @@ def process_con_feature(feature_str, df_train, df_test):
     df_test.loc[:, feature_str] = df_test.loc[:, feature_str].apply(con_to_feature, args=(feature_list,))
     return len(feature_list) - 1
 
+def process_con_feature(feature_str, df_train, df_test, n_bins=10, strategy='quantile'):
+    if strategy == 'quantile':
+        _, bins = pd.qcut(df_train[feature_str], q=n_bins, duplicates='drop', retbins=True)
+        feature_list = bins.tolist()
+    elif strategy == 'width':
+        bins = np.linspace(df_train[feature_str].min(), df_train[feature_str].max(), n_bins + 1)
+        feature_list = bins.tolist()
+    else:
+        origin_dict = df_train.loc[:, feature_str].describe().to_dict()
+        feature_list = list_trans(origin_dict)
+    df_train.loc[:, feature_str] = df_train.loc[:, feature_str].apply(con_to_feature, args=(feature_list,))
+    df_test.loc[:, feature_str] = df_test.loc[:, feature_str].apply(con_to_feature, args=(feature_list,))
+    return len(feature_list) - 1
+
 def add(str_one, str_two):
     list_one = str_one.split(",")
     list_two = str_two.split(",")
@@ -145,6 +159,7 @@ def ana_train_data(input_train_data, input_test_data, out_train_file, out_test_f
         feature_num_dict[dis_feature] = tmp_feature_num
     for con_feature in con_feature_list:
         tmp_feature_num = process_con_feature(con_feature, train_data_df, test_data_df)
+        # tmp_feature_num = process_con_feature(con_feature, train_data_df, test_data_df, n_bins=10, strategy="quantile")
         con_feature_num += tmp_feature_num
         feature_num_dict[con_feature] = tmp_feature_num
     
